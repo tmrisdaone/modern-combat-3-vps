@@ -11,7 +11,7 @@ that server implements the MC3 GLive backend.
 ## Release assets
 
 - `ModernCombat3-v1.1.7g-vps.apk` — patched APK
-  - 20,012,717 bytes — SHA-256 `702c1dbdf509b860ffe492b6ed591a7367ffac1db803ad208469b71bcd7b82a1`
+  - 20,012,717 bytes — SHA-256 `cc69dbbbf53c009726cee90139a352c13716bb9b4b26c26a8fa2fff40bff70d1`
 - `ModernCombat3-v1.1.7g-vps.apk.sha256`
 - `Modern-Combat-3-Fallen-Nation-v1-1-6b-cache.zip` — OBB cache
   - 833,473,207 bytes — SHA-256 `a26a0f9ca68b43a393f26487f01df9726c807e34b6e9837990bfe10d7f5b10d5`
@@ -41,11 +41,16 @@ fresh v1/v2/v3 debug signature (cert SHA-256
     `http://45.32.23.19:20000/ope/ServerConfig.php` (GLive master config entry)
   - `vgold.gameloft.com:20000` → `45.32.23.19:20000`
   - `vbeta.gameloft.com:20000` → `45.32.23.19:20000` (2 occurrences)
-- `classes.dex` — rebuilt from smali with 173 `const-string` URL rewrites in
-  19 files to `http://45.32.23.19:20000`:
-  - `http://livewebapp.gameloft.com/glive/...` (166)
-  - `https://livewebapp.gameloft.com/glive/...` (6, scheme becomes `http`)
-  - `http://vgold.gameloft.com:20000` (1, `config_Android.cs`)
+- `classes.dex` — rebuilt from smali:
+  - 173 `const-string` URL rewrites in 19 files to `http://45.32.23.19:20000`:
+    - `http://livewebapp.gameloft.com/glive/...` (166)
+    - `https://livewebapp.gameloft.com/glive/...` (6, scheme becomes `http`)
+    - `http://vgold.gameloft.com:20000` (1, `config_Android.cs`)
+  - Android 13+ crash fix in `cc.binmt.signature.PmsHookApplication.invoke`:
+    the pdalife signature hook cast the `getPackageInfo` flags arg to `Integer`,
+    but API 33 passes `long` (`Long`) → `ClassCastException: Long cannot be
+    cast to Integer` at launch. Fixed by casting to `Number` and calling
+    `Number.intValue()` (handles Integer and Long).
 
 Not touched (store/ads/CDN): `201205igp.gameloft.com`, `iap.gameloft.com`,
 `dl.gameloft.com`, `secure.gameloft.com`, `wapshop.gameloft.com`,
@@ -87,9 +92,9 @@ The APK is 32-bit only; 64-bit-only phones without 32-bit ABI support cannot run
 - `apkdiff.py` vs source: 4 changed entries (classes.dex + 3 libs), 145
   identical, compression methods preserved; only META-INF signature differs.
 - `AndroidManifest.xml` byte-identical to source.
-- Re-decoded release dex vs source: 19 smali files, 173 const-string lines,
-  zero non-URL differences; no leftover `gllive/vgold/vbeta/livewebapp.gameloft.com`
-  in dex/libs.
+- Re-decoded release dex vs source: 20 smali files (173 URL const-strings +
+  the 2-line hook cast fix), zero other differences; no leftover
+  `gllive/vgold/vbeta/livewebapp.gameloft.com` in dex/libs.
 - `uber-apk-signer -a ... -y`: zipalign verified, signature verified [v1, v2, v3].
 - **Not verified:** on-device install/launch/gameplay, actual login or
   multiplayer session; the VPS timed out from the build host.
